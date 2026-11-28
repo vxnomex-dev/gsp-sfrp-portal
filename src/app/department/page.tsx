@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Car, Check, Lock, Minus, ShieldCheck, Lightbulb, Info, BookOpen } from "lucide-react";
+import { Car, Check, Lock, ShieldCheck, Info, BookOpen } from "lucide-react";
 import { PageHeader } from "@/components/SiteChrome";
 import { site } from "@/lib/site";
 import { guard } from "@/app/portal/guard";
 import { env } from "@/lib/env";
-import { RANKS, TIERS, rankForRoles, type RankKey } from "@/lib/roster";
-import { FLEET, PACKAGES, authorized, minRankText, rankLabel } from "@/lib/vehicles";
+import { rankForRoles, type RankKey } from "@/lib/roster";
+import { CATEGORIES, FLEET, LIVERY_KINDS, authorized, minRankText, rankAuthorizes, rankLabel, whoMayUse, type LiveryKind } from "@/lib/vehicles";
 import { SOP, SOP_META, type SopSubsection } from "@/lib/sop";
 
 export const metadata: Metadata = { title: "Department Information", robots: { index: false, follow: false } };
@@ -98,11 +98,22 @@ function Status({ ok }: { ok: boolean }) {
   );
 }
 
+const KIND_STYLE: Record<LiveryKind, string> = {
+  standard: "border-navy/30 bg-navy/10 text-navy",
+  ghost: "border-[oklch(40%_0.02_260)]/40 bg-[oklch(30%_0.02_260)] text-white",
+  k9: "border-[oklch(55%_0.12_300)]/40 bg-[oklch(93%_0.04_300)] text-[oklch(40%_0.13_300)]",
+  ciu: "border-[oklch(55%_0.13_27)]/40 bg-[oklch(94%_0.04_27)] text-[oklch(45%_0.17_27)]",
+  ciuK9: "border-[oklch(55%_0.13_27)]/40 bg-[oklch(94%_0.04_27)] text-[oklch(45%_0.17_27)]",
+  ciuGhost: "border-[oklch(55%_0.13_27)]/40 bg-[oklch(30%_0.02_260)] text-white",
+  cve: "border-gold/60 bg-gold/25 text-[oklch(40%_0.1_70)]",
+  srt: "border-[oklch(40%_0.05_150)]/40 bg-[oklch(92%_0.05_150)] text-[oklch(35%_0.1_150)]",
+  recruitment: "border-border bg-muted text-muted-foreground",
+};
+
 function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string }) {
-  const columns = [
-    ...FLEET.map((v) => ({ key: v.key, top: v.short, sub: v.real.replace(/ (Pursuit|PPV|Interceptor Utility)$/, ""), min: v.minRank })),
-    ...PACKAGES.filter((p) => p.key !== "marked").map((p) => ({ key: p.key, top: p.name, sub: "Set-up", min: p.minRank })),
-  ];
+  const marked = FLEET.filter((v) => v.liveries.some((l) => l.kind === "standard"));
+  const standardOk = marked.filter((v) => authorized(rank, v.minRank)).length;
+  const ghostOk = authorized(rank, "lieutenant");
 
   return (
     <section id="vehicles" className="scroll-mt-48 space-y-10">
@@ -110,8 +121,8 @@ function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string
         <div className="eyebrow mb-1">Section 1</div>
         <h2 className="text-4xl font-semibold uppercase text-navy-ink">Vehicle Regulations</h2>
         <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
-          Patrol vehicles are issued by rank. Spawn only the vehicles and set-ups authorized for your rank. Every name
-          below is exactly as it appears in the ER:LC vehicle menu.
+          Spawn only the vehicles and liveries listed here. Every vehicle and livery name is exactly as it appears in
+          the ER:LC menus. Liveries belonging to other agencies are never to be used.
         </p>
       </header>
 
@@ -128,168 +139,99 @@ function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string
           </div>
         </div>
         {rank ? (
-          <div className="mt-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {[...FLEET.map((v) => ({ key: v.key, label: v.erlc, min: v.minRank })), ...PACKAGES.filter((p) => p.key !== "marked").map((p) => ({ key: p.key, label: p.name, min: p.minRank }))].map((i) => {
-              const ok = authorized(rank, i.min);
-              return (
-                <div
-                  key={i.key}
-                  className={`flex items-center gap-2 rounded-sm border px-3 py-2 text-sm ${ok ? "border-border bg-card text-navy-ink" : "border-dashed border-border bg-panel/60 text-muted-foreground"}`}
-                >
-                  {ok ? <Check size={16} strokeWidth={3} className="shrink-0 text-success" /> : <Lock size={14} className="shrink-0" />}
-                  <span className="truncate">{i.label}</span>
-                </div>
-              );
-            })}
-          </div>
+          <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+            <li className="flex items-center gap-2 rounded-sm border border-border bg-card px-3 py-2 text-navy-ink">
+              <Check size={16} strokeWidth={3} className="shrink-0 text-success" /> {standardOk} of {marked.length} patrol vehicles
+            </li>
+            <li className={`flex items-center gap-2 rounded-sm border px-3 py-2 ${ghostOk ? "border-border bg-card text-navy-ink" : "border-dashed border-border bg-panel/60 text-muted-foreground"}`}>
+              {ghostOk ? <Check size={16} strokeWidth={3} className="shrink-0 text-success" /> : <Lock size={14} className="shrink-0" />} Ghosted liveries
+            </li>
+            <li className="flex items-center gap-2 rounded-sm border border-dashed border-border bg-panel/60 px-3 py-2 text-muted-foreground">
+              <Info size={14} className="shrink-0" /> Division liveries need membership
+            </li>
+          </ul>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">
-            No “FHP | Rank” role was found on your Discord account, so we can&apos;t show your personal authorization.
-            Use the rank chart below.
+            No rank role was found on your Discord account, so we can&apos;t show your personal authorization.
           </p>
         )}
       </div>
 
+      {/* Livery rules */}
+      <div>
+        <h3 className="mb-1 text-2xl font-semibold uppercase text-navy-ink">Livery Rules</h3>
+        <p className="mb-4 text-muted-foreground">Who may use each kind of livery, on any vehicle that has it.</p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {(Object.keys(LIVERY_KINDS) as LiveryKind[])
+            .filter((k) => k !== "ciuGhost" && k !== "ciuK9")
+            .map((k) => (
+              <div key={k} className="card flex flex-col p-4">
+                <span className={`self-start rounded-sm border px-2 py-0.5 font-display text-xs uppercase tracking-wider ${KIND_STYLE[k]}`}>{LIVERY_KINDS[k].label}</span>
+                <p className="mt-2 flex-1 text-sm text-muted-foreground">{LIVERY_KINDS[k].description}</p>
+                <div className="mt-3 border-t border-border pt-2 font-display text-xs uppercase tracking-wider text-navy">{LIVERY_KINDS[k].who}</div>
+              </div>
+            ))}
+        </div>
+      </div>
+
       {/* Fleet */}
-      <div>
-        <h3 className="mb-4 text-2xl font-semibold uppercase text-navy-ink">Authorized Fleet</h3>
-        <div className="grid gap-5 md:grid-cols-2">
-          {FLEET.map((v) => (
-            <article key={v.key} className="card overflow-hidden">
-              <div className="flex items-center justify-between gap-3 bg-navy px-5 py-2.5 text-white">
-                <span className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-[0.16em] text-white/80">
-                  <Car size={15} className="text-gold" /> {v.type}
-                </span>
-                <span className="rounded-sm bg-gold px-2 py-0.5 font-display text-xs uppercase tracking-wider text-gold-foreground">
-                  {minRankText(v.minRank)}
-                </span>
-              </div>
-              <div className="p-5">
-                <div className="font-display text-xs uppercase tracking-[0.16em] text-muted-foreground">In-game name</div>
-                <h4 className="text-2xl font-semibold uppercase leading-tight text-navy-ink">{v.erlc}</h4>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {v.years.map((y) => (
-                    <span key={y} className="rounded-sm border border-border bg-panel px-2 py-0.5 font-display text-xs tracking-wider text-navy-ink">
-                      {y}
+      {CATEGORIES.map((cat) => {
+        const list = FLEET.filter((v) => v.category === cat);
+        if (!list.length) return null;
+        return (
+          <div key={cat}>
+            <h3 className="mb-4 text-2xl font-semibold uppercase text-navy-ink">{cat}</h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {list.map((v) => (
+                <article key={v.key} className="card overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 bg-navy px-5 py-2.5 text-white">
+                    <span className="inline-flex items-center gap-2 font-display text-xs uppercase tracking-[0.16em] text-white/80">
+                      <Car size={15} className="text-gold" /> {v.year}
                     </span>
-                  ))}
-                </div>
-                <dl className="mt-4 grid grid-cols-[7.5rem_1fr] gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Real-world</dt>
-                  <dd className="font-medium text-navy-ink">{v.real}</dd>
-                  <dt className="text-muted-foreground">Assigned to</dt>
-                  <dd className="text-navy-ink">{v.assignment}</dd>
-                </dl>
-                {rank && (
-                  <div className="mt-4 border-t border-border pt-3">
-                    <Status ok={authorized(rank, v.minRank)} />
+                    {v.liveries.some((l) => l.kind === "standard") && (
+                      <span className="rounded-sm bg-gold px-2 py-0.5 font-display text-xs uppercase tracking-wider text-gold-foreground">
+                        {minRankText(v.minRank)}
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-
-      {/* Set-ups */}
-      <div>
-        <h3 className="mb-1 text-2xl font-semibold uppercase text-navy-ink">Lighting &amp; Livery Set-ups</h3>
-        <p className="mb-4 text-muted-foreground">
-          Applies to every vehicle above. Slick tops are for supervisors and above; ghosted set-ups are for Lieutenants
-          and above.
-        </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          {PACKAGES.map((p) => (
-            <div key={p.key} className="card card-gold flex flex-col p-5">
-              <div className="flex items-center gap-2">
-                <Lightbulb size={18} className="text-navy" />
-                <h4 className="text-xl font-semibold uppercase text-navy-ink">{p.name}</h4>
-              </div>
-              <p className="mt-2 flex-1 text-sm text-muted-foreground">{p.description}</p>
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
-                <span className="font-display text-xs uppercase tracking-wider text-navy">{minRankText(p.minRank)}</span>
-                {rank && <Status ok={authorized(rank, p.minRank)} />}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Rank chart */}
-      <div>
-        <h3 className="mb-1 text-2xl font-semibold uppercase text-navy-ink">Rank Chart</h3>
-        <p className="mb-4 text-muted-foreground">Everything each rank may spawn at a glance.</p>
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[46rem] border-collapse text-sm">
-            <thead>
-              <tr className="bg-navy text-left text-white">
-                <th className="px-4 py-3 font-display text-xs uppercase tracking-wider">Rank</th>
-                {columns.map((c) => (
-                  <th key={c.key} className="px-3 py-3 text-center align-bottom">
-                    <div className="font-display text-xs uppercase leading-tight tracking-wider">{c.top}</div>
-                    <div className="mt-0.5 text-[0.7rem] font-normal normal-case text-white/65">{c.sub}</div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {TIERS.map((t) => (
-                <TierRows key={t.key} tierKey={t.key} label={t.label} columns={columns} rank={rank} />
+                  <div className="p-5">
+                    <div className="font-display text-xs uppercase tracking-[0.16em] text-muted-foreground">In-game name</div>
+                    <h4 className="text-xl font-semibold uppercase leading-tight text-navy-ink">
+                      {v.erlc} <span className="text-muted-foreground">{v.year}</span>
+                    </h4>
+                    {v.real && <div className="mt-0.5 text-sm text-muted-foreground">{v.real}</div>}
+                    <div className="mt-4 font-display text-xs uppercase tracking-[0.16em] text-muted-foreground">FHP liveries</div>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {v.liveries.map((l) => {
+                        const ok = rankAuthorizes(rank, v, l);
+                        return (
+                          <li key={l.name} className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className={`rounded-sm border px-2 py-0.5 font-display text-xs tracking-wider ${KIND_STYLE[l.kind]}`}>{l.name}</span>
+                            <span className="text-muted-foreground">{whoMayUse(v, l)}</span>
+                            {rank && ok !== "division" && (
+                              <span className="ml-auto">
+                                <Status ok={ok === "yes"} />
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </div>
+          </div>
+        );
+      })}
 
       <div className="flex gap-3 border-l-4 border-gold bg-panel px-5 py-4 text-sm text-muted-foreground">
         <Info size={18} className="mt-0.5 shrink-0 text-navy" />
-        Higher ranks may use any vehicle or set-up authorized for the ranks below them. Questions about vehicle
-        authorization go to your chain of command.
+        Higher ranks may use any vehicle authorized for the ranks below them. Division liveries (K-9, CIU, CVE, SRT)
+        are only for members of that division while on that duty. Large SUVs may not engage smaller vehicles in
+        pursuit (SOP 4.01). Questions about vehicle authorization go to your chain of command.
       </div>
     </section>
-  );
-}
-
-function TierRows({
-  tierKey,
-  label,
-  columns,
-  rank,
-}: {
-  tierKey: string;
-  label: string;
-  columns: { key: string; min: RankKey }[];
-  rank: RankKey | null;
-}) {
-  const ranks = RANKS.filter((r) => r.tier === tierKey);
-  return (
-    <>
-      <tr>
-        <td colSpan={columns.length + 1} className="border-t border-border bg-panel px-4 py-1.5 font-display text-[0.7rem] uppercase tracking-[0.18em] text-muted-foreground">
-          {label}
-        </td>
-      </tr>
-      {ranks.map((r) => {
-        const mine = r.key === rank;
-        return (
-          <tr key={r.key} className={`border-t border-border ${mine ? "bg-gold/15" : ""}`}>
-            <td className={`whitespace-nowrap px-4 py-2.5 font-medium text-navy-ink ${mine ? "border-l-[3px] border-gold" : ""}`}>
-              {r.label}
-              {mine && <span className="ml-2 rounded-sm bg-navy px-1.5 py-0.5 font-display text-[0.65rem] uppercase tracking-wider text-white">You</span>}
-            </td>
-            {columns.map((c) => (
-              <td key={c.key} className="px-3 py-2.5 text-center">
-                {authorized(r.key, c.min) ? (
-                  <Check size={18} strokeWidth={3} className="mx-auto text-navy" aria-label="Authorized" />
-                ) : (
-                  <Minus size={16} className="mx-auto text-border" aria-label="Not authorized" />
-                )}
-              </td>
-            ))}
-          </tr>
-        );
-      })}
-    </>
   );
 }
 
