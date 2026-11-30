@@ -269,6 +269,8 @@ export async function registerDiscordCommands(): Promise<FormState> {
     ]);
     // Make sure the division handbooks are posted (or updated) in their channels
     const handbooks = await postAllHandbooks();
+    const { ensureTicketBlacklistRole } = await import("@/lib/tickets");
+    handbooks.push(await ensureTicketBlacklistRole().catch((e) => `Couldn't create the Ticket Blacklist role (${(e as Error).message.slice(0, 80)})`));
     return {
       ok: true,
       message: `Registered ${result.length} slash commands. ${handbooks.join(" · ")}.`,

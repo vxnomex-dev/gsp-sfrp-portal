@@ -607,3 +607,40 @@ export const SLASH_COMMANDS = [
     default_member_permissions: String(2 ** 5), // Manage Server
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Ticket blacklist                                                    */
+/* ------------------------------------------------------------------ */
+
+/** The Ticket Blacklist role: the Discord Setup slot, else a role named "Ticket Blacklist". */
+export async function ticketBlacklistRole(): Promise<string | null> {
+  const { getConfig } = await import("./config");
+  const cfg = await getConfig();
+  if (cfg.roles.ticketBlacklist) return cfg.roles.ticketBlacklist;
+  const { fetchGuildRoles } = await import("./discord-bot");
+  const roles = await fetchGuildRoles().catch(() => []);
+  return roles.find((r) => /ticket\s*-?\s*black\s*-?\s*list/i.test(r.name))?.id ?? null;
+}
+
+export async function isTicketBlacklisted(member: Member) {
+  const role = await ticketBlacklistRole();
+  return Boolean(role && member.roles.includes(role));
+}
+
+/** Creates the Ticket Blacklist role if the server doesn't have one, and saves it in Discord Setup. */
+export async function ensureTicketBlacklistRole(): Promise<string> {
+  const { getConfig, saveConfig } = await import("./config");
+  const existing = await ticketBlacklistRole();
+  const cfg = await getConfig();
+  if (existing) {
+    if (!cfg.roles.ticketBlacklist) await saveConfig({ ...cfg, roles: { ...cfg.roles, ticketBlacklist: existing } });
+    return "Ticket Blacklist role ready";
+  }
+  const { createGuildRole } = await import("./discord-bot");
+  const role = await createGuildRole({ name: "Ticket Blacklist", color: 0x4b5563, permissions: "0", mentionable: false });
+  await saveConfig({ ...cfg, roles: { ...cfg.roles, ticketBlacklist: role.id } });
+  return "Ticket Blacklist role created";
+}
+
+export const TICKET_BLACKLIST_MESSAGE =
+  "You are **blacklisted from opening tickets**. If you believe this is a mistake, contact a member of Human Resources.";

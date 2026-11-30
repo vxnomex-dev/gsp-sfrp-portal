@@ -196,6 +196,10 @@ export type GuildMember = {
   roles: string[];
 };
 
+export async function createGuildRole(body: { name: string; color?: number; permissions?: string; mentionable?: boolean }) {
+  return bot<GuildRole>(`/guilds/${await guildId()}/roles`, { method: "POST", body });
+}
+
 export async function fetchGuildRoles() {
   return bot<GuildRole[]>(`/guilds/${await guildId()}/roles`);
 }

@@ -21,6 +21,7 @@ export const ROLE_SLOTS = {
   onDuty: { label: "On Duty", hint: "Given while someone is on shift, removed when they go off duty." },
   loa: { label: "Leave of Absence", hint: "Given while someone's leave is approved, removed when it ends." },
   civilian: { label: "Civilian (verified)", hint: "Given when someone verifies their Roblox account through Dock." },
+  ticketBlacklist: { label: "Ticket Blacklist", hint: "Members with this role can't open support tickets." },
   blacklist: { label: "State Blacklist", hint: "Given with a Blacklist infraction. Can't apply on the website." },
   applicationsPing: { label: "Ping for new applications", hint: "Pinged when a cadet application comes in." },
   reportsPing: { label: "Ping for trooper reports", hint: "Pinged when someone reports a trooper." },

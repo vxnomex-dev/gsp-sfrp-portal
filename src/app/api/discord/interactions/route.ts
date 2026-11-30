@@ -26,6 +26,8 @@ import {
   startClose,
   type Member,
   type TicketKind,
+  isTicketBlacklisted,
+  TICKET_BLACKLIST_MESSAGE,
 } from "@/lib/tickets";
 import {
   INFRACTION_TYPES,
@@ -380,6 +382,7 @@ export async function POST(req: NextRequest) {
     if (i.type === 3 && cid === IDS.panelSelect) {
       const kind = i.data?.values?.[0] as TicketKind;
       if (!TICKET_TYPES[kind]) return ephemeral("Unknown support type.");
+      if (await isTicketBlacklisted(i.member)) return ephemeral(TICKET_BLACKLIST_MESSAGE);
       return json(inquiryModal(kind));
     }
 
@@ -389,6 +392,7 @@ export async function POST(req: NextRequest) {
       if (!TICKET_TYPES[kind]) return ephemeral("Unknown support type.");
       const inquiry = modalValue(i, IDS.modalInput).trim().slice(0, 1000);
       if (inquiry.length < 5) return ephemeral("Please tell us a little more about what you need.");
+      if (await isTicketBlacklisted(i.member)) return ephemeral(TICKET_BLACKLIST_MESSAGE);
       after(() => openTicket(i.token, kind, i.member!, inquiry));
       return json({ type: 5, data: { flags: 64 } }); // private "thinking…" while the channel is created
     }
