@@ -125,15 +125,23 @@ export const HANDBOOKS = {
         label: "Discipline",
         body:
           "## Discipline\n" +
-          "IA recommends; **Human Resources** and the **Office of the Colonel** issue. Discipline should match how serious the violation was and the trooper's record.\n\n" +
-          "**Infraction types**\n" +
-          "- **Warning** — minor first-time issues.\n" +
-          "- **Strike** — repeated or moderate violations.\n" +
-          "- **Inactivity Notice** — failing activity requirements.\n" +
-          "- **Suspension** — serious misconduct; the trooper is taken off duty for a set time.\n" +
-          "- **Demotion** — loss of rank for serious or repeated misconduct by a supervisor or above.\n" +
-          "- **Termination** — removed from the Patrol. All department roles are taken away.\n\n" +
-          "Discipline is usually progressive, but serious misconduct (abuse of power, harassment, discrimination, leaking) can go straight to suspension or termination. Every infraction gets a case number, is posted in the infractions channel and DMed to the trooper.",
+          "IA recommends; **Human Resources** and the **Office of the Colonel** issue. Follow the guidelines below — anything lighter needs Office of the Colonel approval, written in the case notes.\n\n" +
+          "**Minor** — radio or uniform mistakes, minor FailRP, unprofessional language\n" +
+          "> 1st: **Warning** · 2nd: **Strike 1** · 3rd: **Strike 2**\n" +
+          "**Moderate** — unauthorized vehicle or livery, pursuit or traffic stop violations, missing quota without an approved LOA, disrespecting a supervisor\n" +
+          "> 1st: **Strike 1** · 2nd: **Strike 2** · 3rd: **7-day Suspension**\n" +
+          "**Major** — excessive force, abuse of authority, insubordination, lying to or refusing to answer Internal Affairs\n" +
+          "> 1st: **14-day Suspension** + demotion review · 2nd: **Termination**\n" +
+          "**Severe** — discrimination, harassment, leaking confidential information or breaking the NDA, corruption, exploiting\n" +
+          "> **Termination**, and **State Blacklist** where warranted\n\n" +
+          "**Rules**\n" +
+          "- **Three active strikes means termination.**\n" +
+          "- Infractions don't expire. They only come off a record when voided by HR or the Office of the Colonel.\n" +
+          "- Only **one warning** per member in any 30 days — a second minor issue is a strike.\n" +
+          "- **Supervisors** (Corporal and above) start **one step higher** on every ladder.\n" +
+          "- **Probationary Troopers** may be terminated for any moderate or higher offence.\n" +
+          "- Breaking the rules of a suspension (patrolling, using department channels) is a **Major** offence.\n\n" +
+          "Every infraction gets a case number, is posted in the infractions channel and DMed to the trooper. Their Strike / Warning / Suspended role updates automatically.",
       },
       {
         id: "tools",

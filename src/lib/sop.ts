@@ -541,4 +541,48 @@ export const SOP: SopSection[] = [
       },
     ],
   },
+  {
+    id: "sop-discipline",
+    numeral: "VII",
+    title: "Disciplinary Guidelines",
+    groups: [
+      {
+        items: [
+          {
+            num: "7.01",
+            title: "Disciplinary Ladder",
+            body: [
+              "Infractions are issued by Human Resources and the Office of the Colonel, usually after an Internal Affairs investigation. Discipline follows the ladder below. Lighter discipline requires Office of the Colonel approval.",
+              { lead: "Minor offences", text: "(radio or uniform mistakes, minor FailRP, unprofessional language) — 1st: Warning · 2nd: Strike 1 · 3rd: Strike 2." },
+              {
+                lead: "Moderate offences",
+                text: "(unauthorized vehicle or livery, pursuit or traffic stop violations, missing quota without an approved LOA, disrespecting a supervisor) — 1st: Strike 1 · 2nd: Strike 2 · 3rd: 7-day Suspension.",
+              },
+              {
+                lead: "Major offences",
+                text: "(excessive force, abuse of authority, insubordination, lying to or refusing to answer Internal Affairs) — 1st: 14-day Suspension and demotion review · 2nd: Termination.",
+              },
+              {
+                lead: "Severe offences",
+                text: "(discrimination, harassment, leaking confidential information or breaking the Confidentiality Agreement, corruption, exploiting) — Termination, and State Blacklist where warranted.",
+              },
+            ],
+          },
+          {
+            num: "7.02",
+            title: "Additional Rules",
+            body: [
+              "• Three active strikes result in termination.",
+              "• Infractions do not expire. They are removed from a record only when voided by Human Resources or the Office of the Colonel.",
+              "• A member may receive only one warning in any 30-day period. A second minor offence in that time is a strike.",
+              "• Supervisors (Corporal and above) are held to a higher standard and start one step higher on every ladder.",
+              "• Probationary Troopers may be terminated for any moderate or higher offence.",
+              "• Breaking the terms of a suspension, such as patrolling or using department channels, is a major offence.",
+              "• A blacklisted member may not apply to or rejoin the Florida Highway Patrol.",
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ];
