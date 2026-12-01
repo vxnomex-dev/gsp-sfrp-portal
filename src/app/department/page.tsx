@@ -6,6 +6,7 @@ import { site } from "@/lib/site";
 import { guard } from "@/app/portal/guard";
 import { env } from "@/lib/env";
 import { rankForRoles, type RankKey } from "@/lib/roster";
+import { queryOne } from "@/lib/db";
 import { CATEGORIES, FLEET, LIVERY_KINDS, authorized, minRankText, rankAuthorizes, rankLabel, whoMayUse, type LiveryKind } from "@/lib/vehicles";
 import { SOP, SOP_META, type SopSubsection } from "@/lib/sop";
 
@@ -44,6 +45,9 @@ async function Content() {
   const viewer = g.viewer;
   // Local preview login has no Discord roles: DEV_RANK=cpl etc. shows the page as that rank.
   const rank = viewer.dev && env.devLogin ? ((process.env.DEV_RANK as RankKey | undefined) ?? null) : await rankForRoles(viewer.roles);
+  const seat = await queryOne<{ callsign: number }>(`SELECT callsign FROM roster_callsigns WHERE user_id=$1`, [viewer.uid])
+    .then((r) => (r ? Number(r.callsign) : null))
+    .catch(() => null);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[14rem_1fr]">
@@ -79,7 +83,7 @@ async function Content() {
       </aside>
 
       <div className="min-w-0 space-y-12">
-        <VehicleRegulations rank={rank} name={viewer.displayName} />
+        <VehicleRegulations rank={rank} name={viewer.displayName} seat={seat} />
         <StandardOperatingProcedure />
       </div>
     </div>
@@ -107,10 +111,12 @@ const KIND_STYLE: Record<LiveryKind, string> = {
   ciuGhost: "border-[oklch(55%_0.13_27)]/40 bg-[oklch(30%_0.02_260)] text-white",
   cve: "border-gold/60 bg-gold/25 text-[oklch(40%_0.1_70)]",
   srt: "border-[oklch(40%_0.05_150)]/40 bg-[oklch(92%_0.05_150)] text-[oklch(35%_0.1_150)]",
+  adu: "border-[oklch(50%_0.12_250)]/40 bg-[oklch(93%_0.04_250)] text-[oklch(38%_0.13_250)]",
+  aduCommand: "border-[oklch(50%_0.12_250)]/40 bg-[oklch(30%_0.04_250)] text-white",
   recruitment: "border-border bg-muted text-muted-foreground",
 };
 
-function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string }) {
+function VehicleRegulations({ rank, name, seat }: { rank: RankKey | null; name: string; seat: number | null }) {
   const marked = FLEET.filter((v) => v.liveries.some((l) => l.kind === "standard"));
   const standardOk = marked.filter((v) => authorized(rank, v.minRank)).length;
   const ghostOk = authorized(rank, "lieutenant");
@@ -163,7 +169,7 @@ function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string
         <p className="mb-4 text-muted-foreground">Who may use each kind of livery, on any vehicle that has it.</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {(Object.keys(LIVERY_KINDS) as LiveryKind[])
-            .filter((k) => k !== "ciuGhost" && k !== "ciuK9")
+            .filter((k) => k !== "ciuGhost" && k !== "ciuK9" && k !== "aduCommand")
             .map((k) => (
               <div key={k} className="card flex flex-col p-4">
                 <span className={`self-start rounded-sm border px-2 py-0.5 font-display text-xs uppercase tracking-wider ${KIND_STYLE[k]}`}>{LIVERY_KINDS[k].label}</span>
@@ -200,10 +206,16 @@ function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string
                       {v.erlc} <span className="text-muted-foreground">{v.year}</span>
                     </h4>
                     {v.real && <div className="mt-0.5 text-sm text-muted-foreground">{v.real}</div>}
+                    {(v.note || v.slicktop) && (
+                      <p className="mt-3 border-l-[3px] border-gold bg-panel px-3 py-2 text-sm text-foreground/90">
+                        {v.slicktop && <strong>Slick top. </strong>}
+                        {v.note}
+                      </p>
+                    )}
                     <div className="mt-4 font-display text-xs uppercase tracking-[0.16em] text-muted-foreground">FHP liveries</div>
                     <ul className="mt-1.5 space-y-1.5">
                       {v.liveries.map((l) => {
-                        const ok = rankAuthorizes(rank, v, l);
+                        const ok = rankAuthorizes(rank, v, l, seat);
                         return (
                           <li key={l.name} className="flex flex-wrap items-center gap-2 text-sm">
                             <span className={`rounded-sm border px-2 py-0.5 font-display text-xs tracking-wider ${KIND_STYLE[l.kind]}`}>{l.name}</span>
@@ -227,7 +239,7 @@ function VehicleRegulations({ rank, name }: { rank: RankKey | null; name: string
 
       <div className="flex gap-3 border-l-4 border-gold bg-panel px-5 py-4 text-sm text-muted-foreground">
         <Info size={18} className="mt-0.5 shrink-0 text-navy" />
-        Higher ranks may use any vehicle authorized for the ranks below them. Division liveries (K-9, CIU, CVE, SRT)
+        Higher ranks may use any vehicle authorized for the ranks below them. Division liveries (K-9, CIU, CVE, SRT, ADU)
         are only for members of that division while on that duty. Large SUVs may not engage smaller vehicles in
         pursuit (SOP 4.01). Questions about vehicle authorization go to your chain of command.
       </div>

@@ -7,7 +7,7 @@ import { RANKS, type RankKey } from "./roster";
  * Who may use a livery depends on its kind (see LIVERY_KINDS). Standard liveries use the vehicle's minRank.
  */
 
-export type LiveryKind = "standard" | "ghost" | "k9" | "ciu" | "ciuK9" | "ciuGhost" | "cve" | "srt" | "recruitment";
+export type LiveryKind = "standard" | "ghost" | "k9" | "ciu" | "ciuK9" | "ciuGhost" | "cve" | "srt" | "adu" | "aduCommand" | "recruitment";
 
 export const LIVERY_KINDS: Record<LiveryKind, { label: string; who: string; description: string }> = {
   standard: {
@@ -50,6 +50,16 @@ export const LIVERY_KINDS: Record<LiveryKind, { label: string; who: string; desc
     who: "Special Response Team only",
     description: "Special Response Team equipment. Only SRT members, on an authorized SRT call-out.",
   },
+  adu: {
+    label: "ADU",
+    who: "Aggressive Driving Unit only",
+    description: "Aggressive Driving Unit vehicles. Only ADU members, while working aggressive driving enforcement. Run slick top.",
+  },
+  aduCommand: {
+    label: "ADU Undercover",
+    who: "315 & 406 only",
+    description: "Undercover ADU vehicles. Only the ADU Lieutenant (315) and ADU Sergeant (406). Run slick top.",
+  },
   recruitment: {
     label: "Recruitment",
     who: "Recruitment events only",
@@ -66,7 +76,11 @@ export type FleetVehicle = {
   year: string;
   /** Real-world equivalent, when known. */
   real?: string;
-  category: "Patrol Cars" | "Patrol SUVs" | "Trucks & Vans" | "Specialty";
+  category: "Patrol Cars" | "Patrol SUVs" | "Trucks & Vans" | "Aggressive Driving Unit" | "Specialty";
+  /** Extra guidance shown on the card. */
+  note?: string;
+  /** Usually run without a roof lightbar. */
+  slicktop?: boolean;
   /** Lowest rank allowed to use the vehicle's standard (marked) livery. */
   minRank: RankKey;
   liveries: Livery[];
@@ -78,24 +92,7 @@ export const FLEET: FleetVehicle[] = [
   // Patrol cars
   { key: "prancer-2011", erlc: "Bullhorn Prancer Pursuit", year: "2011", real: "Dodge Charger Pursuit", category: "Patrol Cars", minRank: "prob", liveries: [std()] },
   { key: "prancer-2015", erlc: "Bullhorn Prancer Pursuit", year: "2015", real: "Dodge Charger Pursuit", category: "Patrol Cars", minRank: "prob", liveries: [std()] },
-  {
-    key: "prancer-widebody",
-    erlc: "Bullhorn Prancer Fury Widebody Pursuit",
-    year: "2020",
-    real: "Dodge Charger SRT Hellcat Widebody",
-    category: "Patrol Cars",
-    minRank: "prob",
-    liveries: [std()],
-  },
-  {
-    key: "determinator",
-    erlc: "Bullhorn Determinator SFP Fury",
-    year: "2022",
-    real: "Dodge Challenger SRT Hellcat",
-    category: "Patrol Cars",
-    minRank: "prob",
-    liveries: [std()],
-  },
+
   {
     key: "eques",
     erlc: "Falcon Prime Eques Interceptor",
@@ -105,7 +102,6 @@ export const FLEET: FleetVehicle[] = [
     minRank: "prob",
     liveries: [std()],
   },
-  { key: "stallion", erlc: "Falcon Stallion 350", year: "2015", real: "Ford Mustang Shelby GT350", category: "Patrol Cars", minRank: "prob", liveries: [std("Florida Highway Patrol")] },
 
   // Patrol SUVs
   { key: "fiu-2013", erlc: "Falcon Interceptor Utility", year: "2013", real: "Ford Police Interceptor Utility", category: "Patrol SUVs", minRank: "prob", liveries: [std()] },
@@ -181,13 +177,51 @@ export const FLEET: FleetVehicle[] = [
     liveries: [std()],
   },
 
+  // Aggressive Driving Unit — all primarily run slick top
+  {
+    key: "stallion",
+    erlc: "Falcon Stallion 350",
+    year: "2015",
+    real: "Ford Mustang Shelby GT350",
+    category: "Aggressive Driving Unit",
+    minRank: "prob",
+    slicktop: true,
+    note: "The undercover Mustang. Restricted to the ADU Lieutenant (315) and ADU Sergeant (406).",
+    liveries: [{ name: "Florida Highway Patrol", kind: "aduCommand" }],
+  },
+  {
+    key: "prancer-widebody",
+    erlc: "Bullhorn Prancer Fury Widebody Pursuit",
+    year: "2020",
+    real: "Dodge Charger SRT Hellcat Widebody",
+    category: "Aggressive Driving Unit",
+    minRank: "prob",
+    slicktop: true,
+    note: "ADU's primary vehicle. It should be ghosted, but the game has no ghosted livery for it — use the FHP livery, slick top.",
+    liveries: [{ name: "FHP", kind: "adu" }],
+  },
+  {
+    key: "determinator",
+    erlc: "Bullhorn Determinator SFP Fury",
+    year: "2022",
+    real: "Dodge Challenger SRT Hellcat",
+    category: "Aggressive Driving Unit",
+    minRank: "prob",
+    slicktop: true,
+    note: "Optional — not commonly used. Standard FHP livery, slick top.",
+    liveries: [{ name: "FHP", kind: "adu" }],
+  },
+
   // Specialty
   { key: "corbeta", erlc: "Chevlon Corbeta RZR", year: "2012", real: "Chevrolet Corvette ZR1", category: "Specialty", minRank: "prob", liveries: [{ name: "FHP RECRUITMENT ONLY", kind: "recruitment" }] },
   { key: "mobile-command", erlc: "Mobile Command", year: "2005", category: "Specialty", minRank: "prob", liveries: [{ name: "FHP | SRT", kind: "srt" }] },
   { key: "swat-truck", erlc: "SWAT Armored Truck", year: "2011", category: "Specialty", minRank: "prob", liveries: [{ name: "FHP | SRT", kind: "srt" }] },
 ];
 
-export const CATEGORIES = ["Patrol Cars", "Patrol SUVs", "Trucks & Vans", "Specialty"] as const;
+export const CATEGORIES = ["Patrol Cars", "Patrol SUVs", "Trucks & Vans", "Aggressive Driving Unit", "Specialty"] as const;
+
+/** Callsign seats (see roster.ts) allowed the undercover ADU vehicles: ADU Lieutenant 315, ADU Sergeant 406. */
+export const ADU_COMMAND_SEATS = [15, 21];
 
 const ORDER = RANKS.map((r) => r.key) as RankKey[];
 
@@ -209,9 +243,13 @@ export function whoMayUse(v: FleetVehicle, l: Livery) {
   return l.kind === "standard" ? minRankText(v.minRank) : LIVERY_KINDS[l.kind].who;
 }
 
-/** Whether a rank alone authorizes a livery (division liveries need the division too, so they're never "yes" here). */
-export function rankAuthorizes(rank: RankKey | null, v: FleetVehicle, l: Livery): "yes" | "no" | "division" {
+/**
+ * Whether the viewer is authorized for a livery from their rank and callsign seat. Division liveries also need
+ * the division, which the site can't check, so they come back as "division".
+ */
+export function rankAuthorizes(rank: RankKey | null, v: FleetVehicle, l: Livery, seat: number | null = null): "yes" | "no" | "division" {
   if (l.kind === "standard") return authorized(rank, v.minRank) ? "yes" : "no";
   if (l.kind === "ghost") return authorized(rank, "lieutenant") ? "yes" : "no";
+  if (l.kind === "aduCommand") return seat !== null && ADU_COMMAND_SEATS.includes(seat) ? "yes" : "no";
   return "division";
 }
